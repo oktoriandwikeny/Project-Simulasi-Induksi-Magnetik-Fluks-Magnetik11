@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Simulasi Induksi Magnetik & Fluks Magnetik</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#0b0f1a;
+      --panel:#11162a;
+      --accent1:#3b82f6; /* biru */
+      --accent2:#a855f7; /* ungu */
+      --accent3:#facc15; /* kuning */
+      --text:#e5e7eb;
+      --muted:#9ca3af;
+      --danger:#ef4444; /* merah */
+    }
+
+    *{box-sizing:border-box}
+
+    body{
+      margin:0;
+      background:radial-gradient(circle at top,#121a3a,#070a14 70%);
+      color:var(--text);
+      font-family:'Inter',sans-serif;
+    }
+
+    header{
+      padding:20px;
+      text-align:center;
+      border-bottom:1px solid #1f2937;
+    }
+
+    header h1{
+      margin:0;
+      font-weight:700;
+      color:var(--accent1);
+    }
+
+    header p{
+      margin:6px 0 0;
+      color:var(--muted);
+      font-size:14px;
+    }
+
+    .container{
+      display:grid;
+      grid-template-columns:320px 1fr;
+      grid-template-rows:1fr 280px;
+      gap:16px;
+      padding:16px;
+      height:calc(100vh - 110px);
+    }
+
+    .panel{
+      background:linear-gradient(180deg,#121833,#0c1124);
+      border-radius:14px;
+      padding:14px;
+      box-shadow:0 0 20px rgba(59,130,246,0.08);
+      border:1px solid #1f2a44;
+    }
+
+    .panel h2{
+      margin:0 0 10px;
+      font-size:16px;
+      font-weight:600;
+      color:var(--accent2);
+    }
+
+    /* Panel layout */
+    #panel-params{grid-column:1;grid-row:1}
+    #panel-visual{grid-column:2;grid-row:1}
+    #panel-values{grid-column:1;grid-row:2}
+    #panel-graph{grid-column:2;grid-row:2}
+
+    /* Parameter UI */
+    .param{
+      margin-bottom:14px;
+    }
+
+    .param label{
+      display:flex;
+      justify-content:space-between;
+      font-size:13px;
+      margin-bottom:4px;
+      color:#c7d2fe;
+    }
+
+    .param input[type=range]{width:100%}
+
+    .param button{
+      margin-top:6px;
+      width:100%;
+      background:linear-gradient(90deg,var(--accent1),var(--accent2));
+      border:none;
+      color:white;
+      padding:6px;
+      border-radius:8px;
+      cursor:pointer;
+      font-size:12px;
+    }
+
+    .param button.active{
+      background:linear-gradient(90deg,var(--accent3),var(--accent2));
+      color:#000;
+      font-weight:600;
+    }
+
+    /* Canvas */
+    canvas{
+      background:#05070f;
+      border-radius:12px;
+      width:100%;
+      height:100%;
+    }
+
+    /* Values */
+    .value{
+      display:flex;
+      justify-content:space-between;
+      padding:6px 0;
+      font-size:14px;
+      border-bottom:1px dashed #1f2a44;
+    }
+
+    .value span:last-child{color:var(--accent3)}
+
+    /* Graph */
+    #graphCanvas{height:100%}
+
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Simulasi Induksi Magnetik & Fluks Magnetik</h1>
+  <p>Φ = N · B · A · cos(θ) &nbsp;&nbsp; | &nbsp;&nbsp; ε = − dΦ / dt</p>
+</header>
+
+<div class="container">
+
+  <!-- Panel Parameter -->
+  <div class="panel" id="panel-params">
+    <h2>Panel Parameter</h2>
+
+    <div class="param">
+      <label><span>N (Jumlah Lilitan)</span><span id="Nval">1</span></label>
+      <input type="range" min="1" max="10" step="1" id="N">
+    </div>
+
+    <div class="param">
+      <label><span>B (Medan Magnet, mT)</span><span id="Bval">0</span></label>
+      <input type="range" min="0" max="50" step="0.1" id="B">
+    </div>
+
+    <div class="param">
+      <label><span>A (Luas, m²)</span><span id="AvalInput">1</span></label>
+      <input type="range" min="1" max="10" step="0.1" id="A">
+    </div>
+
+    <div class="param">
+      <label><span>θ (Derajat)</span><span id="Tval">0</span></label>
+      <input type="range" min="0" max="360" step="1" id="T">
+    </div>
+
+    <button id="startBtn" style="margin-top:10px;width:100%;padding:10px;border-radius:10px;border:none;font-weight:600;background:linear-gradient(90deg,var(--accent3),var(--accent1));cursor:pointer">Mulai Simulasi</button>
+
+    <hr style="border:1px solid #1f2a44;margin:14px 0">
+    <h3 style="font-size:14px;color:#93c5fd;margin:0 0 6px">Mode Osilasi (Sinusoidal)</h3>
+
+    <div class="param"><label><input type="checkbox" id="oscN"> N(t)</label></div>
+    <div class="param"><label><input type="checkbox" id="oscB"> B(t)</label></div>
+    <div class="param"><label><input type="checkbox" id="oscA"> A(t)</label></div>
+    <div class="param"><label><input type="checkbox" id="oscT"> θ(t)</label></div>
+
+  </div>
+
+  <!-- Panel Visualizer -->
+  <div class="panel" id="panel-visual">
+    <h2>Panel Visualisasi Medan & Kumparan</h2>
+    <canvas id="viz"></canvas>
+  </div>
+
+  <!-- Panel Nilai -->
+  <div class="panel" id="panel-values">
+    <h2>Nilai Fisis (Realtime)</h2>
+    <div class="value"><span>Luas A</span><span id="Aval">0</span></div>
+    <div class="value"><span>cos θ</span><span id="cosT">0</span></div>
+    <div class="value"><span>Fluks Φ</span><span id="Phi">0</span></div>
+    <div class="value"><span>GGL Induksi ε</span><span id="Emf">0</span></div>
+  </div>
+
+  <!-- Panel Grafik -->
+  <div class="panel" id="panel-graph">
+    <h2>Grafik Φ(t) & ε(t)</h2>
+    <canvas id="graphCanvas"></canvas>
+  </div>
+
+</div>
+
+<script>
+/********************
+ * STATE & DOM
+ ********************/
+const state = {
+  N: 1,
+  B: 0,          // mT
+  A: 1,          // m^2
+  theta: 0,
+  running: false,
+  t: 0,
+  phiHistory: [],
+  emfHistory: [],
+  osc: { N:false, B:false, A:false, T:false }
+};
+
+const canvas = document.getElementById('viz');
+const ctx = canvas.getContext('2d');
+const gcanvas = document.getElementById('graphCanvas');
+const gctx = gcanvas.getContext('2d');
+
+function resize(){
+  canvas.width = canvas.clientWidth;
+  canvas.height = canvas.clientHeight;
+  gcanvas.width = gcanvas.clientWidth;
+  gcanvas.height = gcanvas.clientHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+/********************
+ * INPUT HANDLING
+ ********************/
+const inputN = document.getElementById('N');
+const inputB = document.getElementById('B');
+const inputA = document.getElementById('A');
+const inputT = document.getElementById('T');
+
+inputN.oninput = e => { state.N = +e.target.value; Nval.innerText = state.N; };
+inputB.oninput = e => { state.B = +e.target.value; Bval.innerText = state.B.toFixed(1); };
+inputA.oninput = e => { state.A = +e.target.value; AvalInput.innerText = state.A.toFixed(2); };
+inputT.oninput = e => { state.theta = +e.target.value; Tval.innerText = state.theta; };
+
+startBtn.onclick = () => {
+  state.running = !state.running;
+  startBtn.innerText = state.running ? 'Hentikan Simulasi' : 'Mulai Simulasi';
+};
+
+oscN.onchange = e => state.osc.N = e.target.checked;
+oscB.onchange = e => state.osc.B = e.target.checked;
+oscA.onchange = e => state.osc.A = e.target.checked;
+oscT.onchange = e => state.osc.T = e.target.checked;
+
+/********************
+ * DRAW FUNCTIONS
+ ********************/
+function drawAxes(){
+  const cx = canvas.width/2;
+  const cy = canvas.height/2;
+  ctx.strokeStyle = '#374151';
+  ctx.lineWidth = 1;
+
+  ctx.beginPath();
+  ctx.moveTo(0, cy);
+  ctx.lineTo(canvas.width, cy);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, 0);
+  ctx.lineTo(cx, canvas.height);
+  ctx.stroke();
+
+  ctx.fillStyle = '#9ca3af';
+  ctx.fillText('+x', canvas.width-20, cy-5);
+  ctx.fillText('-x', 5, cy-5);
+  ctx.fillText('+y', cx+5, 15);
+  ctx.fillText('-y', cx+5, canvas.height-5);
+}
+
+function drawField(){
+  const cx = canvas.width/2;
+  const cy = canvas.height/2;
+  ctx.fillStyle = '#3b82f6';
+  for(let i=-6;i<=6;i++){
+    for(let j=-4;j<=4;j++){
+      ctx.fillText('•', cx + i*40, cy + j*40);
+    }
+  }
+}
+
+function drawCoil(){
+  const cx = canvas.width/2;
+  const cy = canvas.height/2;
+  const scale = 40;
+  const radius = Math.sqrt(state.A/Math.PI) * scale;
+  const angle = state.theta * Math.PI/180;
+
+  for(let i=0;i<state.N;i++){
+    const offset = (i-(state.N-1)/2)*16;
+    ctx.save();
+    ctx.translate(cx+offset, cy);
+    ctx.rotate(angle);
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0,0,radius,radius*0.6,0,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/********************
+ * GRAPH
+ ********************/
+function drawGraph(){
+  gctx.clearRect(0,0,gcanvas.width,gcanvas.height);
+  const max = 100;
+
+  gctx.strokeStyle = '#a855f7';
+  gctx.beginPath();
+  state.phiHistory.slice(-max).forEach((v,i)=>{
+    const x = i/max * gcanvas.width;
+    const y = gcanvas.height/2 - v*50;
+    if(i===0) gctx.moveTo(x,y);
+    else gctx.lineTo(x,y);
+  });
+  gctx.stroke();
+
+  gctx.strokeStyle = '#facc15';
+  gctx.beginPath();
+  state.emfHistory.slice(-max).forEach((v,i)=>{
+    const x = i/max * gcanvas.width;
+    const y = gcanvas.height/2 - v*5;
+    if(i===0) gctx.moveTo(x,y);
+    else gctx.lineTo(x,y);
+  });
+  gctx.stroke();
+}
+
+/********************
+ * MAIN LOOP
+ ********************/
+let lastPhi = 0;
+function loop(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawAxes();
+  drawField();
+  drawCoil();
+
+  if(state.running){
+    state.t += 0.016;
+
+    /* MODE OSILASI SINUSOIDAL */
+    if(state.osc.N) state.N = Math.round(1 + 4.5*(1+Math.sin(state.t)));
+    if(state.osc.B) state.B = 25 + 25*Math.sin(state.t);
+    if(state.osc.A) state.A = 5.5 + 4.5*Math.sin(state.t);
+    if(state.osc.T) state.theta = (state.t*60)%360;
+
+    /* Update tampilan slider */
+    inputN.value = state.N; Nval.innerText = state.N;
+    inputB.value = state.B; Bval.innerText = state.B.toFixed(1);
+    inputA.value = state.A; AvalInput.innerText = state.A.toFixed(2);
+    inputT.value = state.theta; Tval.innerText = state.theta.toFixed(0);
+
+    const B_T = state.B * 1e-3;
+    const cosT = Math.cos(state.theta*Math.PI/180);
+    const phi = state.N * B_T * state.A * cosT;
+    const emf = -(phi - lastPhi)/0.016;
+    lastPhi = phi;
+
+    state.phiHistory.push(phi);
+    state.emfHistory.push(emf);
+
+    Aval.innerText = state.A.toFixed(3);
+    cosT.innerText = cosT.toFixed(3);
+    Phi.innerText = phi.toExponential(3);
+    Emf.innerText = emf.toExponential(3);
+  }
+
+  drawGraph();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
